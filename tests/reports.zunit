@@ -26,3 +26,21 @@
   assert "$html" contains '&lt;img name&gt;'
   assert "$html" contains '&lt;script&gt;'
 }
+
+@test 'the HTML sidebar shows counts' {
+  run_report --output-html "@test 'alpha' {\n  pass\n}\n@test 'beta' {\n  fail\n}\n"
+  local html="$(<$work/out/output.html)"
+
+  assert "$html" contains "Passed <span class='sidebar--nav-item-count'>1</span>"
+  assert "$html" contains "Failed <span class='sidebar--nav-item-count'>1</span>"
+  assert "$html" contains "Errors <span class='sidebar--nav-item-count'>0</span>"
+}
+
+@test 'the warning count passes nine' {
+  local body=''
+  for i in {1..12}; do body+="@test 'w$i' {\n  true\n}\n"; done
+
+  run_report '' "$body"
+
+  assert "$output" matches 'Warnings[^:]*: 12 '
+}
