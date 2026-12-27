@@ -1,0 +1,14 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: zdharma-continuum/.github/.github/workflows/release-job.yml@main
+    secrets:
+      github-token: ${{ secrets.GITHUB_TOKEN }}

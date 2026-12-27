@@ -2,6 +2,34 @@
 # Helpers for use within tests #
 ################################
 
+# FUNCTION: _zunit_quote_words [[[
+# Quote words for eval into $reply, leaving shell syntax bare
+function _zunit_quote_words() {
+    local -a bare
+    bare=(
+        # Allow redirections and running multiple commands
+        "[[:digit:]]#(>|>>)(&|)[[:digit:]]#"
+        "[[:digit:]]#(<|<<)(&|)[[:digit:]]#"
+        "<<<" ";" "\\|" "\\|\\|" "&" "&&"
+
+        # an array assignment spread over words, var=( ... )
+        "([0-9]##|[a-zA-Z_][a-zA-Z0-9_]#)=(\\(|)" "\\)"
+    )
+
+    local word head
+    reply=()
+    for word in "$@"; do
+        head=''
+        if [[ $word != (${(j:|:)~bare}) ]]; then
+            # quote only the value, or the assignment stops being one
+            if [[ $word == (#b)(([0-9]##|[a-zA-Z_][a-zA-Z0-9_]#)=)(*) ]]; then
+                head=$match[1] word=$match[3]
+            fi
+            word="\"${word//(#b)([\"\`\\\$])/\\${match[1]}}\""
+        fi
+        reply+=("$head$word")
+    done
+} # ]]]
 # FUNCTION: assert [[[
 # Redirect the assertion shorthand to the correct function
 function assert() {
@@ -107,19 +135,11 @@ function evl() {
         ___cmd[1]="$testdir/${___name}"
     fi
 
-    # Store full output in a variable
-
-    local -a ___dont_quote
-    ___dont_quote=(
-        # Allow redirections and running multiple commands
-        "[[:digit:]]#(>|>>)(&|)[[:digit:]]#"
-        "[[:digit:]]#(<|<<)(&|)[[:digit:]]#"
-        "<<<" ";" "\\|" "\\|\\|" "&" "&&"
-
-        # Skip quoting of var=... -like strings and also of a single
-        # `)' as it might follow var=( ... array assignment
-        "([0-9]#|[a-zA-Z_][a-zA-Z0-9_]#)=*" "\\)"
-    )
+    () {
+        local -a reply
+        _zunit_quote_words "$@"
+        ___cmd=("${reply[@]}")
+    } "${___cmd[@]}"
 
     # Prepare the output file
     local ___OUTFILE=$(mktemp)
@@ -130,7 +150,7 @@ function evl() {
     # It would be skipped otherwise, i.e. "eval: command ..." would be printed.
     # This is to maintain consistency with the messages printed from run().
     IFS=$'\n' builtin eval "function __eval {
-        ${___cmd[@]/(#m)*/${${${${${(M)MATCH:#(${(j:|:)~___dont_quote})}:+$MATCH}}:-\"${MATCH//(#b)([\"\`\\])/\\${match[1]}}\"}}} \
+        ${___cmd[@]} \
         }; __eval >!$___OUTFILE 2>&1";
 
     # Get the process exit state
@@ -229,26 +249,18 @@ function run() {
         cmd[1]="$testdir/${name}"
     fi
 
-    # Store full output in a variable
-
-    local -a dont_quote
-    dont_quote=(
-        # Allow redirections and running multiple commands
-        "[[:digit:]]#(>|>>)(&|)[[:digit:]]#"
-        "[[:digit:]]#(<|<<)(&|)[[:digit:]]#"
-        "<<<" ";" "\\|" "\\|\\|" "&" "&&"
-
-        # Skip quoting of var=... -like strings and also of a single
-        # `)' as it might follow var=( ... array assignment
-        "([0-9]#|[a-zA-Z_][a-zA-Z0-9_]#)=*" "\\)"
-    )
+    () {
+        local -a reply
+        _zunit_quote_words "$@"
+        cmd=("${reply[@]}")
+    } "${cmd[@]}"
 
     # The new line is important, it makes the error messages include the line
     # number, i.e. e.g.:
     #   run:1: command not found: a-non-existent-command
     # It would be skipped otherwise, i.e. "run: command ..." would be printed
     IFS=$'\n' eval "output=\$( function run {
-    ${cmd[@]/(#m)*/${${${${${(M)MATCH:#(${(j:|:)~dont_quote})}:+$MATCH}}:-\"${MATCH//(#b)([\"\`\\])/\\${match[1]}}\"}}} 2>&1 }; run )";
+    ${cmd[@]} 2>&1 }; run )";
 
     # Get the process exit state
     state="$?"

@@ -3,27 +3,36 @@
 #########################################
 # vim: ft=zsh sw=4 ts=4 et foldmarker=[[[,]]] foldmethod=marker
 
+# FUNCTION: _zunit_html_escape [[[
+# Escape text for use in HTML
+function _zunit_html_escape() {
+  local text=${1//&/&amp;}
+  text=${text//\</&lt;}
+  text=${text//\>/&gt;}
+  text=${text//\"/&quot;}
+  print -r -- "${text//\'/&#39;}"
+} # ]]]
 # FUNCTION: _zunit_html_error [[[
 # Output a HTML error message
 function _zunit_html_error() {
-  echo "<li class='results--item error visible'>
-    <h6>$name</h6>
-    <pre><code>$message</code></pre>
+  print -r -- "<li class='results--item error visible'>
+    <h6>$(_zunit_html_escape "$name")</h6>
+    <pre><code>$(_zunit_html_escape "$message")</code></pre>
   </li>"
 } # ]]]
 # FUNCTION: _zunit_html_failure [[[
 # Output a HTML failure message
 function _zunit_html_failure() {
-  echo "<li class='results--item failed visible'>
-    <h6>$name</h6>
-    <pre><code>$message</code></pre>
+  print -r -- "<li class='results--item failed visible'>
+    <h6>$(_zunit_html_escape "$name")</h6>
+    <pre><code>$(_zunit_html_escape "$message")</code></pre>
   </li>"
 } # ]]]
 # FUNCTION: _zunit_html_fatal_error [[[
 # Output a HTML fatal error message
 function _zunit_html_fatal_error() {
   message="$@"
-  echo "<li class='results--item error fatal visible'>
+  print -r -- "<li class='results--item error fatal visible'>
     <h6>$message</h6>
   </li>"
 } # ]]]
@@ -31,7 +40,7 @@ function _zunit_html_fatal_error() {
 # The footer of the HTML document used to display results
 function _zunit_html_footer() {
   integer elapsed=$(( end_time - start_time ))
-  output="</ul> <nav class='sidebar--nav'> <ul> <li class='sidebar--nav-item_total'><strong>$total</strong> tests run</li> <li class='sidebar--nav-item_elapsed'>taking <strong>$(_zunit_human_time $elapsed)</strong></li> <li class='sidebar--nav-item sidebar--nav-item_all selected'> All <span class='sidebar--nav-item-count'>$total</span> </li> <li class='sidebar--nav-item sidebar--nav-item_passed selected' data-target='passed'> Passed <span class='sidebar--nav-item-count'>$passed</span> </li> <li class='sidebar--nav-item sidebar--nav-item_failed selected' data-target='failed'> Failed <span class='sidebar--nav-item-count'>$failed</span> </li> <li class='sidebar--nav-item sidebar--nav-item_errors selected' data-target='error'> Errors <span class='sidebar--nav-item-count'>$errors</span> </li> <li class='sidebar--nav-item sidebar--nav-item_warnings selected' data-target='warning'> Warnings <span class='sidebar--nav-item-count'>$warnings</span> </li> <li class='sidebar--nav-item sidebar--nav-item_skipped selected' data-target='skipped'> Skipped <span class='sidebar--nav-item-count'>$skipped</span> </li> </ul> </nav> </main> </body> </html>"
+  output="</ul> <nav class='sidebar--nav'> <ul> <li class='sidebar--nav-item_total'><strong>$total</strong> tests run</li> <li class='sidebar--nav-item_elapsed'>taking <strong>$(_zunit_human_time $elapsed)</strong></li> <li class='sidebar--nav-item sidebar--nav-item_all selected'> All <span class='sidebar--nav-item-count'>$total</span> </li> <li class='sidebar--nav-item sidebar--nav-item_passed selected' data-target='passed'> Passed <span class='sidebar--nav-item-count'>${#passed}</span> </li> <li class='sidebar--nav-item sidebar--nav-item_failed selected' data-target='failed'> Failed <span class='sidebar--nav-item-count'>${#failed}</span> </li> <li class='sidebar--nav-item sidebar--nav-item_errors selected' data-target='error'> Errors <span class='sidebar--nav-item-count'>${#errors}</span> </li> <li class='sidebar--nav-item sidebar--nav-item_warnings selected' data-target='warning'> Warnings <span class='sidebar--nav-item-count'>${#warnings}</span> </li> <li class='sidebar--nav-item sidebar--nav-item_skipped selected' data-target='skipped'> Skipped <span class='sidebar--nav-item-count'>${#skipped}</span> </li> </ul> </nav> </main> </body> </html>"
   echo $output
 } # ]]]
 # FUNCTION: _zunit_html_header [[[
@@ -42,23 +51,23 @@ function _zunit_html_header() {
 # FUNCTION: _zunit_html_skip [[[
 # Output a HTML skipped test message
 function _zunit_html_skip() {
-  echo "<li class='results--item skipped visible'>
-    <h6>$name</h6>
-    <span class='results--item_skip-reason'>$message</span>
+  print -r -- "<li class='results--item skipped visible'>
+    <h6>$(_zunit_html_escape "$name")</h6>
+    <span class='results--item_skip-reason'>$(_zunit_html_escape "$message")</span>
   </li>"
 } # ]]]
 # FUNCTION: _zunit_html_success [[[
 # Output a HTML success message
 function _zunit_html_success() {
-  echo "<li class='results--item passed visible'>
-    <h6>$name</h6>
+  print -r -- "<li class='results--item passed visible'>
+    <h6>$(_zunit_html_escape "$name")</h6>
   </li>"
 } # ]]]
 # FUNCTION: _zunit_html_warn [[[
 # Output a HTML warning message
 function _zunit_html_warn() {
-  echo "<li class='results--item warning visible'>
-    <h6>$name</h6>
-    <span class='results--item_warning'>$message</span>
+  print -r -- "<li class='results--item warning visible'>
+    <h6>$(_zunit_html_escape "$name")</h6>
+    <span class='results--item_warning'>$(_zunit_html_escape "$message")</span>
   </li>"
 } # ]]]

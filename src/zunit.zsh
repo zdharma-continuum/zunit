@@ -71,13 +71,13 @@ function _zunit() {
     # the command is the first word which is neither an option nor the
     # value of one. The scan runs on what is left once the options above
     # have been removed, so that the position it finds is a position in
-    # the list the command is handed. '--time-limit' is the only option
-    # whose value is a separate word, and zparseopts reads whatever
-    # follows it as that value, so the scan skips it too
+    # the list the command is handed. zparseopts reads the word after
+    # '--test' or '--time-limit' as its value, so the scan skips it too
     local -a args=("$@")
     local -i i pos=0
     for (( i = 1; i <= $#args; i++ )); do
         case "$args[i]" in
+            --test ) i=$(( i + 1 )) ;;
             --time-limit ) i=$(( i + 1 )) ;;
             -* ) ;;
             * ) ctx="$args[i]"; pos=i; break ;;

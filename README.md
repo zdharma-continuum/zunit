@@ -82,6 +82,7 @@ the line it appears.
 | `--output-html` | Print results to a HTML page |
 | `--output-text` | Print results to a text log, in TAP compatible format |
 | `--slice` | Split a single test file's tests across workers. Implies `--parallel` |
+| `--test <names>` | Run only the tests in a comma-separated list of names |
 | `--time-limit <n>` | Set a time limit of n seconds for each test |
 | `--verbose` | Print full output from each test |
 

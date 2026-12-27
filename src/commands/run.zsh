@@ -15,6 +15,16 @@ function _zunit_encode_test_name() {
         | sed 's/ \-/-/' \
         | tr ' ' "-"
 } # ]]]
+# FUNCTION: _zunit_kill_tree [[[
+# Kill a process and everything it started
+function _zunit_kill_tree() {
+    local child
+    # children first, before they are reparented
+    for child in $(pgrep -P $1 2>/dev/null); do
+        _zunit_kill_tree $child
+    done
+    kill -9 $1 >/dev/null 2>&1
+} # ]]]
 # FUNCTION: _zunit_execute_test [[[
 # Execute a test and store the result
 function _zunit_execute_test() {
@@ -101,6 +111,7 @@ function _zunit_execute_test() {
                 integer time_limit_ms=$(( time_limit * 1000 ))
                 integer time=$(( EPOCHREALTIME * 1000 ))
                 integer kill_time=$(( $time + $time_limit_ms ))
+                zmodload zsh/zselect 2>/dev/null
                 # Launch the test function asynchronously and store its PID
                 __zunit_tmp_test_function &
                 pid=$!
@@ -111,10 +122,11 @@ function _zunit_execute_test() {
                     if [[ $time -gt $kill_time ]]; then
                         # The kill time has been reached, kill the child process,
                         # and exit the wrapper function
-                        kill -9 $pid >/dev/null 2>&1
+                        _zunit_kill_tree $pid
                         echo "${name} test exceeded time limit. Terminated after ${time_limit} seconds"
                         exit 78
                     fi
+                    zselect -t 1 2>/dev/null # 10ms
                 done
                 # Use wait to get the exit code from the background process,
                 # and return that so that the test result can be deduced
@@ -243,7 +255,7 @@ function _zunit_parse_argument() {
 # FUNCTION: _zunit_run [[[
 # Run tests
 function _zunit_run() {
-    local -a arguments testfiles
+    local -a arguments testfiles test_filter
     local fail_fast tap allow_risky verbose revolver
     local parallel parallel_slice no_progress _zunit_parallel_child __zunit_parallel_bootstrap
     local output_text logfile_text output_html logfile_html
@@ -264,6 +276,7 @@ function _zunit_run() {
         -slice=parallel_slice \
         -output-html=output_html \
         -output-text=output_text \
+        -test:=test_filter \
         -time-limit:=time_limit \
         -verbose=verbose
 
@@ -459,7 +472,10 @@ function _zunit_run_testfile() {
     local testbody testname pattern \
         setup teardown
     local -a bits; bits=("${(s/@/)1}")
-    local testfile="${bits[1]}" test_to_run="${bits[2]}"
+    # Merge the names after '@' with the names from --test.
+    # shortcut: a test name with a comma cannot be selected, add an escape if one is needed
+    local -aU tests_to_run; tests_to_run=(${(s/,/)bits[2]} ${(s/,/)test_filter[2]#=})
+    local testfile="${bits[1]}"
     # Computed in a separate statement so that it refers to the local
     # $testfile above, not the caller's variable of the same name
     local testdir="$(dirname "$testfile")"
@@ -476,18 +492,26 @@ function _zunit_run_testfile() {
     pattern='^ *@test  *([^ ].*)  *\{ *(.*)$'
 
     # Loop through each of the lines in the file
-    local oldIFS=$IFS
-    IFS=$'\n' lines=($(cat $testfile))
-    IFS=$oldIFS
-    for line in $lines[@]; do
+    local quote rest
+    integer first
+    lines=("${(@f)$(<$testfile)}")
+    for line in "${lines[@]}"; do
         # Match current line against pattern
         if [[ "$line" =~ $pattern ]]; then
-            # Get test name from matches
-            testname="${line[(( ${line[(i)[\']]}+1 )),(( ${line[(I)[\']]}-1 ))]}"
+            # from the first quote to the last one of its kind
+            first=${line[(i)[\'\"]]}
+            quote="${line[first]}" rest="${line[first+1,-1]}" testname=''
+            [[ -n $quote && $rest == *"$quote"* ]] && testname="${rest%"$quote"*}"
 
-            # If a test name has been passed to the CLI, don't parse this test
-            # unless it matches the name passed
-            if [[ -n $test_to_run && $testname != $test_to_run ]]; then
+            if [[ -z $testname ]]; then
+                local name="$testfile"
+                (( __zunit_group <= 1 )) && _zunit_error "Test name must be quoted: $line"
+                return 126
+            fi
+
+            # If test names have been passed to the CLI, don't parse this test
+            # unless it matches one of the names passed
+            if (( $#tests_to_run && ! ${tests_to_run[(Ie)$testname]} )); then
                 testname=''
                 continue
             fi
@@ -496,10 +520,10 @@ function _zunit_run_testfile() {
             # store the test body
             test_names=($test_names $testname)
             tests[${#test_names}]=''
-        elif [[ "$line" =~ '^@setup([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@setup *\{[[:space:]]*$' ]]; then
             setup=''
             parsing_setup=true
-        elif [[ "$line" =~ '^@teardown([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@teardown *\{[[:space:]]*$' ]]; then
             teardown=''
             parsing_teardown=true
         elif [[ "$line" = '}' ]]; then
@@ -628,7 +652,7 @@ function _zunit_run_testfile() {
 # Output usage information and exit
 function _zunit_run_usage() {
     echo "$(color yellow 'Usage:')"
-    echo "  zunit run [options] [tests...]"
+    echo "  zunit run [options] [tests[@name,...]...]"
     echo
     echo "$(color yellow 'Options:')"
     echo "  -h, --help             Output help text and exit"
@@ -642,6 +666,7 @@ function _zunit_run_usage() {
     echo "      --output-html      Print results to a HTML page"
     echo "      --output-text      Print results to a text log, in TAP compatible format"
     echo "      --slice            Split a single test file's tests across workers"
+    echo "      --test <names>     Run only the tests in a comma-separated list of names"
     echo "      --time-limit <n>   Set a time limit of n seconds for each test"
     echo "      --verbose          Prints full output from each test"
 } # ]]]
