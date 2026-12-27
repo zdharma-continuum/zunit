@@ -605,9 +605,7 @@ function _zunit_run_testfile() {
     fi
     local name body
     for name in "${test_names[@]}"; do
-        # Stop early if another parallel worker has already failed
-        # under --fail-fast
-        if [[ -n $_zunit_parallel_child && -n $__zunit_parallel_fail_fast && -f $__zunit_parallel_abortfile ]]; then
+        if [[ -n $_zunit_parallel_child ]] && _zunit_parallel_aborted; then
             break
         fi
 

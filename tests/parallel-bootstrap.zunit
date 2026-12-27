@@ -87,10 +87,10 @@
   assert "$output" does_not_match 'Sourced bootstrap script'
 }
 
-@test 'a failing bootstrap fails the parallel run' {
+@test 'a non-zero bootstrap status is ignored, as in a serial run' {
   run zsh -c "cd '$fail_fixture' && zsh '$zunit_bin' run --parallel tests"
 
-  assert $state equals 1
-  assert "$output" matches 'Failed to source bootstrap script'
+  assert $state equals 0
+  assert "$output" matches 'passes when its bootstrap is ignored'
   assert "$output" matches 'bootstrap deliberately failing'
 }

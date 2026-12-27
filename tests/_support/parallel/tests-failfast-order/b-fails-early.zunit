@@ -1,0 +1,5 @@
+#!/usr/bin/env zunit
+
+@test 'fails before the earlier file does' {
+  assert 3 equals 4
+}
