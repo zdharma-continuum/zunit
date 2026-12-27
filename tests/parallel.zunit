@@ -332,3 +332,11 @@
 
   assert "$made" same_as 'started'
 }
+
+@test 'parallel fail-fast reports the failure a serial run would' {
+  run zsh -c "cd '$fixture' && zsh '$zunit_bin' run --fail-fast --parallel tests-failfast-order"
+
+  assert $state equals 1
+  assert "$output" matches 'first failure in serial order'
+  assert "$output" does_not_match 'fails before the earlier file does'
+}

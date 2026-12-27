@@ -1,0 +1,10 @@
+#!/usr/bin/env zunit
+
+@test 'holds its file behind the later failure' {
+  sleep 1
+  assert 1 equals 1
+}
+
+@test 'first failure in serial order' {
+  assert 1 equals 2
+}

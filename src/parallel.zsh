@@ -2,13 +2,22 @@
 # Functions for running tests in parallel     #
 ###############################################
 
+# FUNCTION: _zunit_parallel_aborted [[[
+# True when a unit earlier in serial order has failed under --fail-fast
+function _zunit_parallel_aborted() {
+    local marker
+    for marker in "$__zunit_parallel_abortfile".<->(N); do
+        (( ${marker:e} < __zunit_parallel_unit )) && return 0
+    done
+    return 1
+} # ]]]
 # FUNCTION: _zunit_parallel_child_bail [[[
 # Stop a worker early after a failure when --fail-fast is set
 function _zunit_parallel_child_bail() {
     [[ -n $__zunit_parallel_fail_fast ]] || return 0
 
-    # Signal the other workers and the spawn loop to stop
-    : >| "$__zunit_parallel_abortfile"
+    # one marker per unit, so only later units stop
+    : >| "$__zunit_parallel_abortfile.$__zunit_parallel_unit"
 
     _zunit_parallel_child_finish
     exit 1
@@ -45,6 +54,7 @@ function _zunit_parallel_child_init() {
     _zunit_parallel_child=1
     __zunit_parallel_statefile="$1.state"
     __zunit_parallel_abortfile="${1:h}/abort"
+    __zunit_parallel_unit="${1:t}"
     __zunit_parallel_progressfile="${1:h}/progress"
     __zunit_parallel_fail_fast=$fail_fast
     __zunit_parallel_events=()
@@ -370,7 +380,7 @@ function _zunit_parallel_run() {
     local __zunit_parallel_noun __zunit_parallel_worker
     local -a __zunit_parallel_ordered __zunit_parallel_args
     local -a __zunit_parallel_groups __zunit_parallel_ngroups
-    local -a __zunit_parallel_pids __zunit_parallel_spawned
+    local -a __zunit_parallel_pids __zunit_parallel_spawned __zunit_parallel_aborts
 
     __zunit_parallel_ordered=(${(o)testfiles})
     (( ${#__zunit_parallel_ordered} > 0 )) || return 0
@@ -446,7 +456,8 @@ function _zunit_parallel_run() {
     for (( __zunit_parallel_k=1; __zunit_parallel_k <= ${#__zunit_parallel_args}; __zunit_parallel_k++ )); do
         # Once a worker has failed under --fail-fast there is no
         # point starting any further work
-        [[ -n $fail_fast && -f "$__zunit_parallel_tmpdir/abort" ]] && break
+        __zunit_parallel_aborts=("$__zunit_parallel_tmpdir"/abort.*(N))
+        (( $#__zunit_parallel_aborts )) && break
 
         _zunit_parallel_wait_slot $__zunit_parallel_max
         (
