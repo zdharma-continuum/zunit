@@ -18,3 +18,27 @@
   assert $state equals 127
   assert $output matches 'run:[0-9]+: command not found: a-non-existent-command'
 }
+
+@test 'run passes a dollar sign through untouched' {
+  run print -r -- '$(echo injected)'
+
+  assert "$output" same_as '$(echo injected)'
+}
+
+@test 'run keeps the value of a name=value word literal' {
+  run print -r -- 'v=$(echo injected)'
+
+  assert "$output" same_as 'v=$(echo injected)'
+}
+
+@test 'evl passes a dollar sign through untouched' {
+  evl print -r -- '$HOME'
+
+  assert "$output" same_as '$HOME'
+}
+
+@test 'run still accepts an assignment before a command' {
+  run ZUNIT_PROBE=bar printenv ZUNIT_PROBE
+
+  assert "$output" same_as 'bar'
+}
