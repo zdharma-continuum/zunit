@@ -1,0 +1,31 @@
+{
+  "branches": ["main"],
+  "tagFormat": "${version}",
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    [
+      "@google/semantic-release-replace-plugin",
+      {
+        "replacements": [
+          {
+            "files": ["src/zunit.zsh"],
+            "from": "echo '[0-9]+\\.[0-9]+\\.[0-9]+'",
+            "to": "echo '${nextRelease.version}'",
+            "results": [{ "file": "src/zunit.zsh", "hasChanged": true }]
+          }
+        ]
+      }
+    ],
+    ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md" }],
+    ["@semantic-release/exec", { "prepareCmd": "make -f Makefile.in build" }],
+    [
+      "@semantic-release/git",
+      {
+        "assets": ["CHANGELOG.md", "src/zunit.zsh"],
+        "message": "ci: v${lastRelease.version} → v${nextRelease.version}\n\n${nextRelease.notes}"
+      }
+    ],
+    ["@semantic-release/github", { "assets": [{ "path": "bin/zunit" }, { "path": "_zunit" }] }]
+  ]
+}
