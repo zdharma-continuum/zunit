@@ -4,17 +4,6 @@
 # The 'zunit run' command #
 ###########################
 
-# FUNCTION: _zunit_encode_test_name [[[
-# Encode test name into a value which can be used as a hash key
-function _zunit_encode_test_name() {
-    echo "$1" | tr A-Z a-z \
-        | tr _ ' ' \
-        | tr - ' ' \
-        | tr -s ' ' \
-        | sed 's/\- /-/' \
-        | sed 's/ \-/-/' \
-        | tr ' ' "-"
-} # ]]]
 # FUNCTION: _zunit_kill_tree [[[
 # Kill a process and everything it started
 function _zunit_kill_tree() {
@@ -256,7 +245,7 @@ function _zunit_parse_argument() {
 # Run tests
 function _zunit_run() {
     local -a arguments testfiles test_filter
-    local fail_fast tap allow_risky verbose revolver
+    local fail_fast tap allow_risky verbose
     local parallel parallel_slice no_progress _zunit_parallel_child __zunit_parallel_bootstrap
     local output_text logfile_text output_html logfile_html
 
@@ -268,7 +257,6 @@ function _zunit_run() {
         h=help -help=help \
         v=version -version=version \
         f=fail_fast -fail-fast=fail_fast \
-        r=revolver -revolver=revolver \
         t=tap -tap=tap \
         p=parallel -parallel=parallel \
         -allow-risky=allow_risky \
@@ -387,19 +375,6 @@ function _zunit_run() {
     if [[ -z $no_progress ]] && [[ "$zunit_config_progress" = "false" ]]; then
         no_progress=1
     fi
-    # Check if verbose is specified in the config or as an option
-    if [[ -z $revolver ]] && [[ "$zunit_config_revolver" = "true" ]]; then
-        # Check for the 'revolver' dependency
-        $(type revolver >/dev/null 2>&1)
-        if [[ $? -ne 0 ]]; then
-            # 'revolver' could not be found, so print an error message
-            print -P "%F{red}[ERROR]%f: %F{white}Missing required dependency%f: %F{cyan}Revolver%f - %F{cyan}https://github.com/molovo/revolver%f" >&2
-            exit 1
-        else
-            revolver=1
-        fi
-    fi
-
     # Check if time_limit is specified in the config or as an option.
     # The '--time-limit=5' form leaves the '=' attached to the value
     # where the '--time-limit 5' form does not, so it is stripped here
@@ -658,7 +633,6 @@ function _zunit_run_usage() {
     echo "  -h, --help             Output help text and exit"
     echo "  -f, --fail-fast        Stop the test runner immediately after the first failure"
     echo "  -p, --parallel         Run tests in parallel across CPU cores"
-    echo "  -r, --revolver         Run tests with revolver spinner"
     echo "  -t, --tap              Output results in a TAP compatible format"
     echo "  -v, --version          Output version information and exit"
     echo "      --allow-risky      Supress warnings generated for risky tests"

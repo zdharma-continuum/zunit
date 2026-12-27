@@ -20,7 +20,6 @@ function _zunit_usage() {
     echo "  -h, --help         Output help text and exit"
     echo "  -f, --fail-fast    Stop the test runner immediately after the first failure"
     echo "  -p, --parallel     Run tests in parallel across CPU cores"
-    echo "  -r, --revolver     Run tests with revolver spinner"
     echo "  -t, --tap          Output results in a TAP compatible format"
     echo "  -v, --version      Output version information and exit"
     echo "      --allow-risky  Supress warnings generated for risky tests"
@@ -39,7 +38,7 @@ function _zunit_version() {
 # FUNCTION: _zunit [[[
 # The main zunit process
 function _zunit() {
-    local help version ctx missing_dependencies=0 missing_config=1
+    local help version ctx missing_config=1
     if [[ -f .zunit.yml ]]; then
         local config line key
         if [[ ! -r .zunit.yml ]]; then

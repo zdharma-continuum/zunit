@@ -63,8 +63,7 @@ allow_risky: false
 parallel: false
 parallel_slice: false
 progress: true
-verbose: false
-revolver: false"
+verbose: false"
 
     # An example test file. It fails on purpose, so that a new project
     # has something to see the reporter do
@@ -87,10 +86,9 @@ revolver: false"
 install:
   - mkdir .bin
   - curl -L https://github.com/zunit-zsh/zunit/releases/download/v$(_zunit_version)/zunit > .bin/zunit
-  - curl -L https://raw.githubusercontent.com/molovo/revolver/master/revolver > .bin/revolver
   - curl -L https://raw.githubusercontent.com/molovo/color/master/color.zsh > .bin/color
 before_script:
-  - chmod u+x .bin/{color,revolver,zunit}
+  - chmod u+x .bin/{color,zunit}
   - export PATH=\"\$PWD/.bin:\$PATH\"
 script: zunit"
 

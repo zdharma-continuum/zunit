@@ -15,7 +15,6 @@ _zunit() {
         $global_options
         '(-f --fail-fast)'{-f,--fail-fast}'[stop the test runner immediately after the first failure]'
         '(-p --parallel)'{-p,--parallel}'[run tests in parallel across CPU cores]'
-        '(-r --revolver)'{-r,--revolver}'[run tests with revolver spinner]'
         '(-t --tap)'{-t,--tap}'[output results in a TAP compatible format]'
         '--allow-risky[supress warnings generated for risky tests]'
         '--no-progress[disable the progress bar during parallel runs]'
