@@ -38,7 +38,7 @@ function _zunit_version() {
 # FUNCTION: _zunit [[[
 # The main zunit process
 function _zunit() {
-    local help version ctx missing_dependencies=0 missing_config=1
+    local help version ctx missing_config=1
     if [[ -f .zunit.yml ]]; then
         local config line key
         if [[ ! -r .zunit.yml ]]; then

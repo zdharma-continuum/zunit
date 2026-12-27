@@ -4,17 +4,6 @@
 # The 'zunit run' command #
 ###########################
 
-# FUNCTION: _zunit_encode_test_name [[[
-# Encode test name into a value which can be used as a hash key
-function _zunit_encode_test_name() {
-    echo "$1" | tr A-Z a-z \
-        | tr _ ' ' \
-        | tr - ' ' \
-        | tr -s ' ' \
-        | sed 's/\- /-/' \
-        | sed 's/ \-/-/' \
-        | tr ' ' "-"
-} # ]]]
 # FUNCTION: _zunit_kill_tree [[[
 # Kill a process and everything it started
 function _zunit_kill_tree() {

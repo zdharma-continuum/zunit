@@ -28,14 +28,6 @@ function _zunit_html_failure() {
     <pre><code>$(_zunit_html_escape "$message")</code></pre>
   </li>"
 } # ]]]
-# FUNCTION: _zunit_html_fatal_error [[[
-# Output a HTML fatal error message
-function _zunit_html_fatal_error() {
-  message="$@"
-  print -r -- "<li class='results--item error fatal visible'>
-    <h6>$message</h6>
-  </li>"
-} # ]]]
 # FUNCTION: _zunit_html_footer [[[
 # The footer of the HTML document used to display results
 function _zunit_html_footer() {
