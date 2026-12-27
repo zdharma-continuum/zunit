@@ -336,7 +336,7 @@ function _zunit_parallel_replay() {
         # the exit code all reflect the crash
         name='parallel worker'
         total=$(( __zunit_parallel_base + 1 ))
-        _zunit_error 'Parallel worker exited unexpectedly' "$(cat "$1.log" 2>/dev/null)"
+        _zunit_error 'Parallel worker exited unexpectedly' "$(cat "$1.bootstrap" "$1.log" 2>/dev/null)"
         return 1
     fi
 
@@ -459,14 +459,10 @@ function _zunit_parallel_run() {
             # runs the script in the enclosing function scope - a
             # variable the script declares with a bare typeset would
             # become a local of that helper, gone before the tests run
-            if [[ -n $__zunit_parallel_bootstrap ]] && \
-                ! source "$__zunit_parallel_bootstrap"; then
-                name='bootstrap'
-                _zunit_error "Failed to source bootstrap script $__zunit_parallel_bootstrap" \
-                    "$(cat "${__zunit_parallel_statefile%.state}.log" 2>/dev/null)"
-                _zunit_parallel_child_finish
-                exit 1
-            fi
+            # status is ignored, as in a serial run
+            [[ -n $__zunit_parallel_bootstrap ]] && \
+                source "$__zunit_parallel_bootstrap" \
+                    > "$__zunit_parallel_tmpdir/$__zunit_parallel_k.bootstrap" 2>&1
 
             _zunit_run_testfile "${__zunit_parallel_args[$__zunit_parallel_k]}" \
                 "${__zunit_parallel_groups[$__zunit_parallel_k]}" \
@@ -493,6 +489,10 @@ function _zunit_parallel_run() {
 
     # Results are printed from here on, so the bar has to go
     _zunit_parallel_progress_clear
+
+    # one copy, as a serial run prints it, unless that worker crashed
+    [[ -f $__zunit_parallel_tmpdir/1.state && -s $__zunit_parallel_tmpdir/1.bootstrap ]] \
+        && cat "$__zunit_parallel_tmpdir/1.bootstrap"
 
     # Replay each worker's recorded events, in the order a serial
     # run would have produced them. Under --fail-fast the replay of

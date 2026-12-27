@@ -158,8 +158,8 @@ line above.
 
 During a parallel run the bootstrap script is not sourced into the runner itself. Each worker sources it before running
 its share of the tests, so every worker builds its own copy of whatever environment the script prepares, and nothing the
-script creates is shared between workers. A worker whose bootstrap fails runs no tests, and the run reports the failure
-and exits non-zero.
+script creates is shared between workers. As in a serial run, the exit status of the script is ignored. The run prints
+one worker's bootstrap output.
 
 ### Exit codes
 
