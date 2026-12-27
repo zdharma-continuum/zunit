@@ -439,14 +439,22 @@ function _zunit_run_testfile() {
     pattern='^ *@test  *([^ ].*)  *\{ *(.*)$'
 
     # Loop through each of the lines in the file
-    local oldIFS=$IFS
-    IFS=$'\n' lines=($(cat $testfile))
-    IFS=$oldIFS
-    for line in $lines[@]; do
+    local quote rest
+    integer first
+    lines=("${(@f)$(<$testfile)}")
+    for line in "${lines[@]}"; do
         # Match current line against pattern
         if [[ "$line" =~ $pattern ]]; then
-            # Get test name from matches
-            testname="${line[(( ${line[(i)[\']]}+1 )),(( ${line[(I)[\']]}-1 ))]}"
+            # from the first quote to the last one of its kind
+            first=${line[(i)[\'\"]]}
+            quote="${line[first]}" rest="${line[first+1,-1]}" testname=''
+            [[ -n $quote && $rest == *"$quote"* ]] && testname="${rest%"$quote"*}"
+
+            if [[ -z $testname ]]; then
+                local name="$testfile"
+                _zunit_error "Test name must be quoted: $line"
+                return 126
+            fi
 
             # If test names have been passed to the CLI, don't parse this test
             # unless it matches one of the names passed
@@ -459,10 +467,10 @@ function _zunit_run_testfile() {
             # store the test body
             test_names=($test_names $testname)
             tests[${#test_names}]=''
-        elif [[ "$line" =~ '^@setup([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@setup *\{[[:space:]]*$' ]]; then
             setup=''
             parsing_setup=true
-        elif [[ "$line" =~ '^@teardown([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@teardown *\{[[:space:]]*$' ]]; then
             teardown=''
             parsing_teardown=true
         elif [[ "$line" = '}' ]]; then

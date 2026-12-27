@@ -1,0 +1,44 @@
+#!/usr/bin/env zunit
+
+@setup {
+  zunit_bin="${testdir:A:h}/bin/zunit"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/zunit-parser.XXXXXXXX")"
+
+  # the argument is a printf format, so test files fit on one line
+  run_file() {
+    printf "#!/usr/bin/env zunit\n$1" > "$work/t.zunit"
+    run zsh -c "cd '$work' && zsh '$zunit_bin' run t.zunit"
+  }
+}
+
+@teardown {
+  [[ -n $work ]] && rm -rf "$work"
+}
+
+@test 'a double quoted test name does not erase the test before it' {
+  run_file "@test 'must fail' {\n  assert 1 equals 2\n}\n@test \"added later\" {\n  assert 1 equals 1\n}\n"
+
+  assert $state equals 1
+  assert "$output" matches 'must fail'
+  assert "$output" matches 'added later'
+}
+
+@test 'an unquoted test name is an error' {
+  run_file "@test bare {\n  assert 1 equals 1\n}\n"
+
+  assert $state equals 1
+  assert "$output" matches 'must be quoted'
+}
+
+@test 'blank lines survive in a test body' {
+  run_file "@test 'x' {\n  x='a\n\nb'\n  assert \${#x} equals 4\n}\n"
+
+  assert $state equals 0
+}
+
+@test 'setup and teardown allow spaces around the brace' {
+  run_file "@setup { \n  v=1\n}\n@teardown  {  \n  touch $work/cleaned\n}\n@test 'x' {\n  assert \"\$v\" same_as 1\n}\n"
+
+  assert $state equals 0
+  assert "$work/cleaned" exists
+}
