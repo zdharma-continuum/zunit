@@ -4,6 +4,11 @@
 # Internal assertion functions #
 ################################
 
+# FUNCTION: _zunit_is_number [[[
+# zsh reads a word in a numeric test as 0
+function _zunit_is_number() {
+    [[ $1 =~ '^[[:space:]]*[-+]?(0[xX][0-9a-fA-F]+|([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][-+]?[0-9]+)?)[[:space:]]*$' ]]
+} # ]]]
 # FUNCTION: _zunit_assert_contains [[[
 # Assert one string contains another
 function _zunit_assert_contains() {
@@ -49,7 +54,8 @@ function _zunit_assert_does_not_match() {
 function _zunit_assert_equals() {
     local value=$1 comparison=$2
 
-    [[ $value -eq $comparison ]] && return 0
+    _zunit_is_number "$value" && _zunit_is_number "$comparison" \
+        && [[ $value -eq $comparison ]] && return 0
 
     echo "'$value' is not equal to '$comparison'"
     exit 1
@@ -154,7 +160,8 @@ function _zunit_assert_is_file() {
 function _zunit_assert_is_greater_than() {
     local value=$1 comparison=$2
 
-    [[ $value -gt $comparison ]] && return 0
+    _zunit_is_number "$value" && _zunit_is_number "$comparison" \
+        && [[ $value -gt $comparison ]] && return 0
 
     echo "'$value' is not greater than '$comparison'"
     exit 1
@@ -180,7 +187,8 @@ function _zunit_assert_is_key_in() {
 function _zunit_assert_is_less_than() {
     local value=$1 comparison=$2
 
-    [[ $value -lt $comparison ]] && return 0
+    _zunit_is_number "$value" && _zunit_is_number "$comparison" \
+        && [[ $value -lt $comparison ]] && return 0
 
     echo "'$value' is not less than '$comparison'"
     exit 1
@@ -207,7 +215,7 @@ function _zunit_assert_is_link() {
 function _zunit_assert_is_negative() {
     local value=$1 comparison=$2
 
-    [[ $value -lt 0 ]] && return 0
+    _zunit_is_number "$value" && [[ $value -lt 0 ]] && return 0
 
     echo "'$value' is not negative"
     exit 1
@@ -269,7 +277,7 @@ function _zunit_assert_is_not_value_in() {
 function _zunit_assert_is_positive() {
     local value=$1 comparison=$2
 
-    [[ $value -gt 0 ]] && return 0
+    _zunit_is_number "$value" && [[ $value -gt 0 ]] && return 0
 
     echo "'$value' is not positive"
     exit 1
@@ -348,6 +356,14 @@ function _zunit_assert_matches() {
 # Assert that two integers are not equal
 function _zunit_assert_not_equal_to() {
     local value=$1 comparison=$2
+
+    local side
+    # empty stays unequal to any number
+    for side in "$value" "$comparison"; do
+        [[ -z $side ]] || _zunit_is_number "$side" && continue
+        echo "'$side' is not a number"
+        exit 1
+    done
 
     [[ $value -ne $comparison ]] && return 0
 
