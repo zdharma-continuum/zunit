@@ -35,3 +35,10 @@
 
   assert $state equals 0
 }
+
+@test 'setup and teardown allow spaces around the brace' {
+  run_file "@setup { \n  v=1\n}\n@teardown  {  \n  touch $work/cleaned\n}\n@test 'x' {\n  assert \"\$v\" same_as 1\n}\n"
+
+  assert $state equals 0
+  assert "$work/cleaned" exists
+}

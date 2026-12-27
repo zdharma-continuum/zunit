@@ -467,10 +467,10 @@ function _zunit_run_testfile() {
             # store the test body
             test_names=($test_names $testname)
             tests[${#test_names}]=''
-        elif [[ "$line" =~ '^@setup([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@setup *\{[[:space:]]*$' ]]; then
             setup=''
             parsing_setup=true
-        elif [[ "$line" =~ '^@teardown([ ])?\{$' ]]; then
+        elif [[ "$line" =~ '^@teardown *\{[[:space:]]*$' ]]; then
             teardown=''
             parsing_teardown=true
         elif [[ "$line" = '}' ]]; then
