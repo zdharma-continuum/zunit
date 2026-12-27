@@ -1,0 +1,28 @@
+#!/usr/bin/env zunit
+
+@setup {
+  zunit_bin="${testdir:A:h}/bin/zunit"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/zunit-reports.XXXXXXXX")"
+  mkdir "$work/out"
+  printf 'directories:\n  output: out\n' > "$work/.zunit.yml"
+
+  # options come first, then a printf format for the test file
+  run_report() {
+    printf "#!/usr/bin/env zunit\n$2" > "$work/t.zunit"
+    run zsh -c "cd '$work' && zsh '$zunit_bin' run $1 t.zunit"
+  }
+}
+
+@teardown {
+  [[ -n $work ]] && rm -rf "$work"
+}
+
+@test 'the HTML report escapes names and messages' {
+  run_report --output-html "@test '<img name>' {\n  fail '<script>'\n}\n"
+  local html="$(<$work/out/output.html)"
+
+  assert "$html" does_not_contain '<img name>'
+  assert "$html" does_not_contain '<code><script>'
+  assert "$html" contains '&lt;img name&gt;'
+  assert "$html" contains '&lt;script&gt;'
+}
