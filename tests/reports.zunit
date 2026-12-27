@@ -44,3 +44,12 @@
 
   assert "$output" matches 'Warnings[^:]*: 12 '
 }
+
+@test 'every line of a TAP message is indented' {
+  run_report --tap "@test 'noisy' {\n  fail 'first\nok 99 - fake'\n}\n"
+
+  # assert cuts a comparison value at its first newline, so check lines
+  assert "${lines[(r)ok 99*]}" is_empty
+  assert "${(@M)lines:#"  message: |2"}" is_not_empty
+  assert "${(@M)lines:#"    ok 99 - fake"}" is_not_empty
+}

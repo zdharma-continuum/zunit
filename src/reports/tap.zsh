@@ -3,6 +3,15 @@
 ########################################
 # vim: ft=zsh sw=4 ts=4 et foldmarker=[[[,]]] foldmethod=marker
 
+# FUNCTION: _zunit_tap_message [[[
+# Output a message as an indented YAML block
+function _zunit_tap_message() {
+  local line
+  echo "  message: |2"
+  for line in "${(@f)1}"; do
+    print -r -- "    $line"
+  done
+} # ]]]
 # FUNCTION: _zunit_tap_error [[[
 # Output a TAP compatible error message
 function _zunit_tap_error() {
@@ -10,7 +19,7 @@ function _zunit_tap_error() {
 
   echo "not ok ${total} - Error: ${name}"
   echo "  ---"
-  echo "  message: ${message}"
+  _zunit_tap_message "$message"
   echo "  severity: fail"
   echo "  ..."
 
@@ -23,7 +32,7 @@ function _zunit_tap_failure() {
 
   echo "not ok ${total} - Failure: ${name}"
   echo "  ---"
-  echo "  message: ${message}"
+  _zunit_tap_message "$message"
   echo "  severity: fail"
   echo "  ..."
 
@@ -36,7 +45,7 @@ function _zunit_tap_skip() {
 
   echo "ok ${total} - # SKIP ${name}"
   echo "  ---"
-  echo "  message: ${message}"
+  _zunit_tap_message "$message"
   echo "  severity: comment"
   echo "  ..."
 } # ]]]
@@ -52,7 +61,7 @@ function _zunit_tap_warn() {
 
   echo "ok ${total} - Warning: ${name}"
   echo "  ---"
-  echo "  message: ${message}"
+  _zunit_tap_message "$message"
   echo "  severity: comment"
   echo "  ..."
 } # ]]]
