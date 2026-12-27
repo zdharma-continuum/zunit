@@ -72,7 +72,6 @@ given to `init`, wherever on the line it appears.
 | `-h`, `--help`      | Output help text and exit                                             |
 | `-f`, `--fail-fast` | Stop the test runner immediately after the first failure              |
 | `-p`, `--parallel`  | Run tests in parallel across CPU cores                                |
-| `-r`, `--revolver`  | Run tests with [revolver](https://github.com/molovo/revolver) spinner |
 | `-t`, `--tap`       | Output results in a TAP compatible format                             |
 | `-v`, `--version`   | Output version information and exit                                   |
 | `--allow-risky`     | Suppress warnings generated for risky tests                           |
@@ -125,7 +124,6 @@ parallel: false
 parallel_slice: false
 progress: true
 verbose: false
-revolver: false
 ```
 
 | Key                   | Default          | Notes                                                                                                                       |
@@ -141,7 +139,6 @@ revolver: false
 | `parallel_slice`      | `false`          | Equivalent to `--slice`                                                                                                     |
 | `progress`            | `true`           | Set to `false` for the same effect as `--no-progress`                                                                       |
 | `verbose`             | `false`          | Equivalent to `--verbose`                                                                                                   |
-| `revolver`            | `false`          | Equivalent to `--revolver`. Requires the `revolver` binary on `$PATH`                                                       |
 
 The unit of work in a parallel run is a whole test file. The tests inside a file run in the order they are declared, and
 share whatever state they leave on disk, so a file is never split across workers by default — a run of one file is a run
