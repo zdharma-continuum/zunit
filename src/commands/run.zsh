@@ -111,6 +111,7 @@ function _zunit_execute_test() {
                 integer time_limit_ms=$(( time_limit * 1000 ))
                 integer time=$(( EPOCHREALTIME * 1000 ))
                 integer kill_time=$(( $time + $time_limit_ms ))
+                zmodload zsh/zselect 2>/dev/null
                 # Launch the test function asynchronously and store its PID
                 __zunit_tmp_test_function &
                 pid=$!
@@ -125,6 +126,7 @@ function _zunit_execute_test() {
                         echo "${name} test exceeded time limit. Terminated after ${time_limit} seconds"
                         exit 78
                     fi
+                    zselect -t 1 2>/dev/null # 10ms
                 done
                 # Use wait to get the exit code from the background process,
                 # and return that so that the test result can be deduced

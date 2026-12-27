@@ -18,3 +18,18 @@
   assert $(( SECONDS - start )) is_less_than 6
   assert "$output" matches 'exceeded time limit'
 }
+
+@test 'waiting on a time limit does not burn CPU' {
+  printf "#!/usr/bin/env zunit\n@test 'idle' {\n  sleep 3\n  pass\n}\n" > "$work/t.zunit"
+
+  # the second line of times is the CPU used by child processes
+  run zsh -c "zsh '$zunit_bin' run --time-limit 10 '$work/t.zunit' >/dev/null; times"
+
+  float cpu=0
+  local word
+  for word in ${=lines[-1]}; do
+    (( cpu += ${word%%m*} * 60 + ${${word#*m}%s} ))
+  done
+
+  assert $(( cpu < 1.5 )) equals 1
+}
