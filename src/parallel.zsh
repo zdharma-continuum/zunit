@@ -40,6 +40,7 @@ function _zunit_parallel_child_init() {
     # log file every time the window changed size
     trap - EXIT
     trap - WINCH
+    trap - INT TERM HUP
 
     _zunit_parallel_child=1
     __zunit_parallel_statefile="$1.state"
@@ -392,9 +393,11 @@ function _zunit_parallel_run() {
     # trap returns from the trap itself, abandoning everything after
     # it, so the cleanup has to come before the call
     trap "rm -rf ${(q)__zunit_parallel_tmpdir}; _zunit_parallel_progress_clear" EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    trap 'exit 129' HUP
+
+    # background jobs ignore SIGINT, so the workers are sent TERM
+    trap 'kill -TERM $__zunit_parallel_spawned 2>/dev/null; exit 130' INT
+    trap 'kill -TERM $__zunit_parallel_spawned 2>/dev/null; exit 143' TERM
+    trap 'kill -TERM $__zunit_parallel_spawned 2>/dev/null; exit 129' HUP
 
     # Build the list of work units. A unit is a whole test file: the
     # tests in one file run in the order they are declared, and share
@@ -485,6 +488,8 @@ function _zunit_parallel_run() {
     # block on any background process left behind by a bootstrap
     # script sourced into this shell
     (( ${#__zunit_parallel_spawned} )) && wait "${__zunit_parallel_spawned[@]}"
+    # reaped PIDs can be reused, so the traps must forget them
+    __zunit_parallel_spawned=()
 
     # Results are printed from here on, so the bar has to go
     _zunit_parallel_progress_clear

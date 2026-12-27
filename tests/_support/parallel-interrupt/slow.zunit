@@ -1,0 +1,12 @@
+#!/usr/bin/env zunit
+
+@test 'holds the worker until the signal lands' {
+  touch "$INTERRUPT_DIR/started"
+  sleep 2
+  assert 1 equals 1
+}
+
+@test 'never runs after an interrupt' {
+  touch "$INTERRUPT_DIR/ran-after"
+  assert 1 equals 1
+}

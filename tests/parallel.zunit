@@ -308,3 +308,27 @@
   assert $state equals 1
   assert "$output" matches 'Parallel worker exited unexpectedly'
 }
+
+@test 'a terminated parallel run stops its workers' {
+  integer i
+  local dir=$(mktemp -d "${TMPDIR:-/tmp}/zunit-interrupt.XXXXXX")
+
+  INTERRUPT_DIR=$dir zsh "$zunit_bin" run --parallel \
+    "$project_root/tests/_support/parallel-interrupt/slow.zunit" >/dev/null 2>&1 &
+  local pid=$!
+
+  for (( i = 0; i < 50; i++ )); do
+    [[ -f $dir/started ]] && break
+    sleep 0.1
+  done
+  kill -TERM $pid
+  wait $pid || true
+  # long enough for an orphaned worker to reach the second test
+  sleep 3
+
+  local -a made
+  made=($dir/*(N:t))
+  rm -rf "$dir"
+
+  assert "$made" same_as 'started'
+}
