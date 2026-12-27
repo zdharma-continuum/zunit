@@ -1,0 +1,42 @@
+#!/usr/bin/env zunit
+
+@setup {
+  zunit_bin="${testdir:A:h}/bin/zunit"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/zunit-config.XXXXXXXX")"
+}
+
+@teardown {
+  [[ -n $work ]] && rm -rf "$work"
+}
+
+@test 'a config value is never run as code' {
+  print -r -- 'time_limit: $(touch PWNED)' > "$work/.zunit.yml"
+
+  run zsh -c "cd '$work' && zsh '$zunit_bin' --version"
+
+  assert $state equals 0
+  run test -e "$work/PWNED"
+  assert $state equals 1
+}
+
+@test 'an inline comment is not part of a value' {
+  printf 'fail_fast: true # stop early\n' > "$work/.zunit.yml"
+  printf "#!/usr/bin/env zunit\n@test 'first' {\n  fail\n}\n@test 'second' {\n  fail\n}\n" > "$work/t.zunit"
+
+  run zsh -c "cd '$work' && zsh '$zunit_bin' run t.zunit"
+
+  assert "$output" matches 'first'
+  assert "$output" does_not_match 'second'
+}
+
+@test 'a quoted value keeps its hash' {
+  printf 'directories:\n  support: "a # b" # note\n' > "$work/.zunit.yml"
+  mkdir "$work/a # b"
+  : > "$work/a # b/bootstrap"
+  printf "#!/usr/bin/env zunit\n@test 'found it' {\n  pass\n}\n" > "$work/t.zunit"
+
+  run zsh -c "cd '$work' && zsh '$zunit_bin' run t.zunit"
+
+  assert $state equals 0
+  assert "$output" matches 'Sourced bootstrap script a # b/bootstrap'
+}
