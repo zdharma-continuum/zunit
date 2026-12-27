@@ -17,3 +17,13 @@
   assert $state equals 1
   assert $output same_as "'' is not equal to '1'"
 }
+
+@test 'Test _zunit_assert_equals failure with words' {
+  run assert apple equals banana
+  assert $state equals 1
+}
+
+@test 'Test _zunit_assert_equals failure with empty value and zero' {
+  run assert '' equals 0
+  assert $state equals 1
+}
