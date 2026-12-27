@@ -118,6 +118,8 @@ script: zunit"
         echo "$bootstrap" > "$PWD/tests/_support/bootstrap"
         echo "$example" > "$PWD/tests/example.zunit"
     fi
+    # the config needs both, even beside existing tests
+    mkdir -p tests/_{output,support}
 
     # If travis config has been requested
     if [[ -n $with_travis ]]; then

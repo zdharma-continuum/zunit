@@ -88,3 +88,13 @@
   run grep -qx '  - mkdir .bin' "$project_dir/.travis.yml"
   assert $state equals 0
 }
+
+@test 'init adds the support folder to an existing tests folder' {
+  rm -rf "$project_dir/tests" "$project_dir/.zunit.yml"
+  mkdir "$project_dir/tests"
+
+  run zsh -c "cd '$project_dir' && zsh '$zunit_bin' init && zsh '$zunit_bin' run"
+
+  assert "$output" does_not_match 'is missing'
+  assert "$project_dir/tests/_support" is_dir
+}
