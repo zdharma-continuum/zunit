@@ -29,3 +29,9 @@
   assert $state equals 1
   assert "$output" matches 'must be quoted'
 }
+
+@test 'blank lines survive in a test body' {
+  run_file "@test 'x' {\n  x='a\n\nb'\n  assert \${#x} equals 4\n}\n"
+
+  assert $state equals 0
+}

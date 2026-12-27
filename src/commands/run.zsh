@@ -441,10 +441,8 @@ function _zunit_run_testfile() {
     # Loop through each of the lines in the file
     local quote rest
     integer first
-    local oldIFS=$IFS
-    IFS=$'\n' lines=($(cat $testfile))
-    IFS=$oldIFS
-    for line in $lines[@]; do
+    lines=("${(@f)$(<$testfile)}")
+    for line in "${lines[@]}"; do
         # Match current line against pattern
         if [[ "$line" =~ $pattern ]]; then
             # from the first quote to the last one of its kind
