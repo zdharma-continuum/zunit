@@ -41,20 +41,19 @@ function _zunit_version() {
 function _zunit() {
     local help version ctx missing_dependencies=0 missing_config=1
     if [[ -f .zunit.yml ]]; then
-        # Try and parse the config file within a subprocess,
-        # to avoid killing the main thread
-        $(eval $(_zunit_parse_yaml .zunit.yml 'zunit_config_') >/dev/null 2>&1)
-        if [[ $? -eq 0 ]]; then
-            # The config file was parsed successfully, so we Perform the parse
-            # again, but this time on the main thread so that the config vars are
-            # loaded into the enviroment
-            eval $(_zunit_parse_yaml .zunit.yml 'zunit_config_') >/dev/null 2>&1
-            missing_config=0
-        else
-            # The config file failed to parse, so we report this to the user and exit
+        local config line key
+        if [[ ! -r .zunit.yml ]]; then
             print -P "%F{red}[ERROR]%f: %F{white}Unable to parse configuration file%f" >&2
             exit 1
         fi
+        config="$(_zunit_parse_yaml .zunit.yml 'zunit_config_')"
+        missing_config=0
+        # assigned, never evaluated: a value must not run as code
+        for line in "${(@f)config}"; do
+            key="${line%%=*}"
+            # nothing reads list items, whose keys end in '_'
+            [[ -n $key && $key != *_ ]] && typeset -g "$key=${line#*=}"
+        done
     fi
 
     zparseopts -D -E \
