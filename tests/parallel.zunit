@@ -340,3 +340,16 @@
   assert "$output" matches 'first failure in serial order'
   assert "$output" does_not_match 'fails before the earlier file does'
 }
+
+@test 'a crashed worker keeps the results it already had' {
+  local dir=$(mktemp -d "${TMPDIR:-/tmp}/zunit-crash.XXXXXX")
+  printf "#!/usr/bin/env zunit\n@test 'c1 passes' {\n  pass\n}\n@test 'c2 real failure' {\n  fail\n}\n@test 'c3 kills' {\n  zmodload zsh/system\n  kill -9 \$sysparams[ppid]\n}\n" > "$dir/crash.zunit"
+
+  run zsh -c "cd '$dir' && zsh '$zunit_bin' run --parallel crash.zunit"
+  rm -rf "$dir"
+
+  assert $state equals 1
+  assert "$output" matches 'c2 real failure'
+  assert "$output" matches 'exited unexpectedly in crash.zunit'
+  assert "$output" matches 'Passed[^:]*: 1/3'
+}

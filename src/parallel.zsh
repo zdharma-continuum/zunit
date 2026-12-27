@@ -23,22 +23,10 @@ function _zunit_parallel_child_bail() {
     exit 1
 } # ]]]
 # FUNCTION: _zunit_parallel_child_finish [[[
-# Atomically write a worker's recorded events to its state file
+# Mark a worker as finished in its state file
 function _zunit_parallel_child_finish() {
-    local event
-
-    {
-        print -r -- "__zunit_parallel_total=$total"
-        print -r -- "__zunit_parallel_events=("
-        for event in "${__zunit_parallel_events[@]}"; do
-            print -r -- "  ${(q+)event}"
-        done
-        print -r -- ")"
-        # Written last, so a truncated state file is detectable
-        print -r -- "__zunit_parallel_done=1"
-    } > "${__zunit_parallel_statefile}.tmp"
-
-    mv "${__zunit_parallel_statefile}.tmp" "$__zunit_parallel_statefile"
+    print -rl -- "__zunit_parallel_total=$total" '__zunit_parallel_done=1' \
+        >> "$__zunit_parallel_statefile"
 } # ]]]
 # FUNCTION: _zunit_parallel_child_init [[[
 # Prepare a worker subshell: replace the event handlers with
@@ -57,7 +45,6 @@ function _zunit_parallel_child_init() {
     __zunit_parallel_unit="${1:t}"
     __zunit_parallel_progressfile="${1:h}/progress"
     __zunit_parallel_fail_fast=$fail_fast
-    __zunit_parallel_events=()
 
     total=0
 
@@ -305,11 +292,13 @@ function _zunit_parallel_progress_init() {
 # and test count at the time of the event. Each field is quoted
 # before joining so payloads containing the separator byte survive
 function _zunit_parallel_record() {
-    local tick
+    local tick event
     local -a fields
     fields=("$1" "$name" "$total" "${(@)@:2}")
 
-    __zunit_parallel_events+=("${(pj:\x1f:)${(@q+)fields}}")
+    event="${(pj:\x1f:)${(@q+)fields}}"
+    # written at once, so a crash keeps earlier results
+    print -r -- "__zunit_parallel_events+=(${(q+)event})" >> "$__zunit_parallel_statefile"
 
     # Append a single character per completed test to the shared
     # progress file, so that the parent can count results while the
@@ -332,23 +321,13 @@ function _zunit_parallel_record() {
 # FUNCTION: _zunit_parallel_replay [[[
 # Replay a worker's recorded events through the real event handlers
 function _zunit_parallel_replay() {
-    local statefile="$1.state" event
-    local -a __zunit_parallel_events fields
+    local statefile="$1.state" file="$2" event
+    local -a __zunit_parallel_events fields logs
     integer __zunit_parallel_total=0
     integer __zunit_parallel_done=0
     integer __zunit_parallel_base=$total
 
     [[ -f $statefile ]] && source "$statefile" 2>/dev/null
-
-    if (( ! __zunit_parallel_done )); then
-        # The worker died before it could report its results. Count
-        # it as a single errored test so totals, TAP numbering and
-        # the exit code all reflect the crash
-        name='parallel worker'
-        total=$(( __zunit_parallel_base + 1 ))
-        _zunit_error 'Parallel worker exited unexpectedly' "$(cat "$1.bootstrap" "$1.log" 2>/dev/null)"
-        return 1
-    fi
 
     for event in "${__zunit_parallel_events[@]}"; do
         fields=("${(@Q)${(@ps:\x1f:)event}}")
@@ -364,6 +343,18 @@ function _zunit_parallel_replay() {
             warn )    _zunit_warn    "${(@)fields[4,-1]}" ;;
         esac
     done
+
+    if (( ! __zunit_parallel_done )); then
+        # The worker died part way. Count the test it was running as
+        # errored, so totals, TAP numbering and the exit code reflect it
+        name='parallel worker'
+        total=$(( total + 1 ))
+        logs=("$1.log")
+        # the parent has already printed the first bootstrap output
+        [[ ${1:t} == 1 ]] || logs=("$1.bootstrap" $logs)
+        _zunit_error "Parallel worker exited unexpectedly in $file" "$(cat $logs 2>/dev/null)"
+        return 1
+    fi
 
     total=$(( __zunit_parallel_base + __zunit_parallel_total ))
 } # ]]]
@@ -501,8 +492,8 @@ function _zunit_parallel_run() {
     # Results are printed from here on, so the bar has to go
     _zunit_parallel_progress_clear
 
-    # one copy, as a serial run prints it, unless that worker crashed
-    [[ -f $__zunit_parallel_tmpdir/1.state && -s $__zunit_parallel_tmpdir/1.bootstrap ]] \
+    # one copy, as a serial run prints it
+    [[ -s $__zunit_parallel_tmpdir/1.bootstrap ]] \
         && cat "$__zunit_parallel_tmpdir/1.bootstrap"
 
     # Replay each worker's recorded events, in the order a serial
@@ -518,7 +509,7 @@ function _zunit_parallel_run() {
         fi
         __zunit_parallel_prev="$__zunit_parallel_file"
 
-        _zunit_parallel_replay "$__zunit_parallel_tmpdir/$__zunit_parallel_k"
+        _zunit_parallel_replay "$__zunit_parallel_tmpdir/$__zunit_parallel_k" "$__zunit_parallel_file"
     done
 } # ]]]
 # FUNCTION: _zunit_parallel_wait_slot [[[
