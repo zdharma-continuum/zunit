@@ -1,0 +1,31 @@
+#!/usr/bin/env zunit
+
+@setup {
+  zunit_bin="${testdir:A:h}/bin/zunit"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/zunit-parser.XXXXXXXX")"
+
+  # the argument is a printf format, so test files fit on one line
+  run_file() {
+    printf "#!/usr/bin/env zunit\n$1" > "$work/t.zunit"
+    run zsh -c "cd '$work' && zsh '$zunit_bin' run t.zunit"
+  }
+}
+
+@teardown {
+  [[ -n $work ]] && rm -rf "$work"
+}
+
+@test 'a double quoted test name does not erase the test before it' {
+  run_file "@test 'must fail' {\n  assert 1 equals 2\n}\n@test \"added later\" {\n  assert 1 equals 1\n}\n"
+
+  assert $state equals 1
+  assert "$output" matches 'must fail'
+  assert "$output" matches 'added later'
+}
+
+@test 'an unquoted test name is an error' {
+  run_file "@test bare {\n  assert 1 equals 1\n}\n"
+
+  assert $state equals 1
+  assert "$output" matches 'must be quoted'
+}

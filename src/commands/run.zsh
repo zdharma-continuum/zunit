@@ -439,14 +439,24 @@ function _zunit_run_testfile() {
     pattern='^ *@test  *([^ ].*)  *\{ *(.*)$'
 
     # Loop through each of the lines in the file
+    local quote rest
+    integer first
     local oldIFS=$IFS
     IFS=$'\n' lines=($(cat $testfile))
     IFS=$oldIFS
     for line in $lines[@]; do
         # Match current line against pattern
         if [[ "$line" =~ $pattern ]]; then
-            # Get test name from matches
-            testname="${line[(( ${line[(i)[\']]}+1 )),(( ${line[(I)[\']]}-1 ))]}"
+            # from the first quote to the last one of its kind
+            first=${line[(i)[\'\"]]}
+            quote="${line[first]}" rest="${line[first+1,-1]}" testname=''
+            [[ -n $quote && $rest == *"$quote"* ]] && testname="${rest%"$quote"*}"
+
+            if [[ -z $testname ]]; then
+                local name="$testfile"
+                _zunit_error "Test name must be quoted: $line"
+                return 126
+            fi
 
             # If test names have been passed to the CLI, don't parse this test
             # unless it matches one of the names passed
