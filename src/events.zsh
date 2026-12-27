@@ -107,7 +107,7 @@ function _zunit_success() {
 function _zunit_warn() {
     local message="$@"
 
-    warnings=$(( warnings + 1 ))
+    warnings+=("${name}")
 
     # Write to reports
     [[ -n $output_text ]] && _zunit_tap_warn "$@" >> $logfile_text
