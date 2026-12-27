@@ -234,6 +234,7 @@ function _zunit_parallel_progress_draw() {
 # number of tests which the run will execute
 function _zunit_parallel_progress_init() {
     local file
+    local -a reply
 
     # These are deliberately global. The EXIT trap which erases the
     # bar runs after the locals of _zunit_parallel_run have already
@@ -252,12 +253,13 @@ function _zunit_parallel_progress_init() {
     [[ -t 2 && -z $tap && -z $no_progress ]] || return 0
 
     for file in "$@"; do
-        if [[ -n ${${(s/@/)file}[2]} ]]; then
+        _zunit_split_argument "$file"
+        if [[ -n ${reply[2]} ]]; then
             # Only a single named test will run from this file
             (( __zunit_parallel_progress_total++ ))
         else
             (( __zunit_parallel_progress_total += \
-                $(_zunit_parallel_count_tests "${${(s/@/)file}[1]}") ))
+                $(_zunit_parallel_count_tests "${reply[1]}") ))
         fi
     done
 
@@ -371,7 +373,7 @@ function _zunit_parallel_run() {
     local __zunit_parallel_noun __zunit_parallel_worker
     local -a __zunit_parallel_ordered __zunit_parallel_args
     local -a __zunit_parallel_groups __zunit_parallel_ngroups
-    local -a __zunit_parallel_pids __zunit_parallel_spawned __zunit_parallel_aborts
+    local -a __zunit_parallel_pids __zunit_parallel_spawned __zunit_parallel_aborts reply
 
     __zunit_parallel_ordered=(${(o)testfiles})
     (( ${#__zunit_parallel_ordered} > 0 )) || return 0
@@ -408,7 +410,8 @@ function _zunit_parallel_run() {
     # contiguous slices of its tests, with no more slices than it has
     # tests - only sound for a file whose tests are independent
     if (( ${#__zunit_parallel_ordered} == 1 )) && [[ -n $parallel_slice ]]; then
-        __zunit_parallel_slices=$(_zunit_parallel_count_tests "${${(s/@/)__zunit_parallel_ordered[1]}[1]}")
+        _zunit_split_argument "${__zunit_parallel_ordered[1]}"
+        __zunit_parallel_slices=$(_zunit_parallel_count_tests "${reply[1]}")
         (( __zunit_parallel_slices > __zunit_parallel_max )) && __zunit_parallel_slices=$__zunit_parallel_max
 
         for (( __zunit_parallel_k=1; __zunit_parallel_k <= __zunit_parallel_slices; __zunit_parallel_k++ )); do
@@ -501,7 +504,8 @@ function _zunit_parallel_run() {
     # the first failure exits before any unspawned unit is reached
     __zunit_parallel_prev=''
     for (( __zunit_parallel_k=1; __zunit_parallel_k <= ${#__zunit_parallel_args}; __zunit_parallel_k++ )); do
-        __zunit_parallel_file="${${(s/@/)__zunit_parallel_args[$__zunit_parallel_k]}[1]}"
+        _zunit_split_argument "${__zunit_parallel_args[$__zunit_parallel_k]}"
+        __zunit_parallel_file="${reply[1]}"
 
         # Print the file header once per file - workers suppress theirs
         if [[ "$__zunit_parallel_file" != "$__zunit_parallel_prev" ]] || (( ${__zunit_parallel_groups[$__zunit_parallel_k]} == 0 )); then

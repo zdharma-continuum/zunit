@@ -131,3 +131,16 @@
     assert "$runner" contains "-$spec"' ) i=$(( i + 1 ))'
   done
 }
+
+@test 'paths with a space or an at sign run' {
+  local dir="$project_dir/job@2/my tests"
+  mkdir -p "$dir"
+  printf "#!/usr/bin/env zunit\n@test 'found it' {\n  pass\n}\n@test 'other' {\n  fail\n}\n" > "$dir/my test.zunit"
+
+  run zsh "$zunit_bin" run "$project_dir/job@2"
+  assert "$output" matches 'found it'
+  assert "$output" does_not_match 'could not be found'
+
+  run zsh "$zunit_bin" run "$dir/my test.zunit@found it"
+  assert $state equals 0
+}

@@ -189,11 +189,23 @@ function _zunit_output_results() {
     [[ -n $output_text ]] && echo "TAP report written at $PWD/$logfile_text"
     [[ -n $output_html ]] && echo "HTML report written at $PWD/$logfile_html"
 } # ]]]
+# FUNCTION: _zunit_split_argument [[[
+# Split 'path@test name' into $reply
+function _zunit_split_argument() {
+    local target="$1"
+    # a path can hold '@' too, so take the longest prefix which exists
+    while [[ ! -e $target && $target == *@* ]]; do
+        target="${target%@*}"
+    done
+    [[ -e $target ]] || target="$1"
+    reply=("$target" "${${1#"$target"}#@}")
+} # ]]]
 # FUNCTION: _zunit_parse_argument [[[
 # Parse a list of arguments
 function _zunit_parse_argument() {
-    local -a bits; bits=("${(s/@/)1}")
-    local argument="$bits[1]" test_name="$bits[2]"
+    local -a reply
+    _zunit_split_argument "$1"
+    local argument="$reply[1]" test_name="$reply[2]" file
 
     # If the argument begins with an underscore, then it
     # should not be run, so we skip it
@@ -204,13 +216,13 @@ function _zunit_parse_argument() {
     # If the argument is a directory
     if [[ -d $argument ]]; then
         # Loop through each of the files in the directory
-        for file in $(find $argument -mindepth 1 -maxdepth 1); do
+        for file in ${argument%/}/*(ND); do
             # Skip further processing for files without a .zunit extension
             if [[ -f $file && $file != *.zunit ]]; then
                 continue
             fi
             # Run it through the parser again
-            _zunit_parse_argument $file
+            _zunit_parse_argument "$file"
         done
 
         return
@@ -224,7 +236,7 @@ function _zunit_parse_argument() {
         # Check for the zunit shebang
         if [[ $line =~ "#! ?/usr/bin/env zunit" ]]; then
             # Add it to the array
-            testfiles[(( ${#testfiles} + 1 ))]=("$argument${test_name+"@$test_name"}")
+            testfiles[(( ${#testfiles} + 1 ))]=("$argument${test_name:+@$test_name}")
             return
         fi
 
@@ -402,9 +414,9 @@ function _zunit_run() {
     fi
     # Loop through each of the passed arguments
     local argument
-    for argument in $arguments; do
+    for argument in "${arguments[@]}"; do
         # Parse the argument, so that we end up with a list of valid files
-        _zunit_parse_argument $argument
+        _zunit_parse_argument "$argument"
     done
     # Loop through each of the test files and run them
     local line 
@@ -446,11 +458,12 @@ function _zunit_testfile_header() {
 function _zunit_run_testfile() {
     local testbody testname pattern \
         setup teardown
-    local -a bits; bits=("${(s/@/)1}")
+    local -a reply
+    _zunit_split_argument "$1"
     # Merge the names after '@' with the names from --test.
     # shortcut: a test name with a comma cannot be selected, add an escape if one is needed
-    local -aU tests_to_run; tests_to_run=(${(s/,/)bits[2]} ${(s/,/)test_filter[2]#=})
-    local testfile="${bits[1]}"
+    local -aU tests_to_run; tests_to_run=(${(s/,/)reply[2]} ${(s/,/)test_filter[2]#=})
+    local testfile="${reply[1]}"
     # Computed in a separate statement so that it refers to the local
     # $testfile above, not the caller's variable of the same name
     local testdir="$(dirname "$testfile")"

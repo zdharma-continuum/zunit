@@ -93,22 +93,24 @@ _zunit() {
 }
 
 (($+functions[_zunit_test_names])) || _zunit_test_names() {
-    # The runner reads a test name as the text between the first and the
-    # last quote of an `@test` line, so read them back the same way here
-    local file="$1" line expl pattern='^ *@test  *([^ ].*)  *\{'
+    # read names the way the runner does
+    local file="${(Q)1}" line expl quote rest pattern='^ *@test  *([^ ].*)  *\{'
+    local -i first
     local -a names
 
     [[ -f $file ]] || return 1
 
     while IFS= read -r line; do
         [[ $line =~ $pattern ]] || continue
-        names+=("${line[(( ${line[(i)[\']]}+1 )),(( ${line[(I)[\']]}-1 ))]}")
+        first=${line[(i)[\'\"]]}
+        quote="${line[first]}" rest="${line[first+1,-1]}"
+        [[ -n $quote && $rest == *"$quote"* ]] && names+=("${rest%"$quote"*}")
     done < $file
 
     (($#names)) || return 1
 
     # Only the name is being completed, so discard the path and the '@'
-    compset -P '[^@]#@'
+    compset -P '*.zunit@'
     _wanted tests expl 'test' compadd -a names
 }
 
@@ -117,8 +119,8 @@ _zunit() {
 
     # A test argument is a file, a directory of test files, or a single
     # test within a file, written as 'file.zunit@test name'
-    if [[ $PREFIX == *@* ]]; then
-        _zunit_test_names "${PREFIX%%@*}"
+    if [[ $PREFIX == *.zunit@* ]]; then
+        _zunit_test_names "${PREFIX%%.zunit@*}.zunit"
         return
     fi
 
