@@ -15,6 +15,16 @@ function _zunit_encode_test_name() {
         | sed 's/ \-/-/' \
         | tr ' ' "-"
 } # ]]]
+# FUNCTION: _zunit_kill_tree [[[
+# Kill a process and everything it started
+function _zunit_kill_tree() {
+    local child
+    # children first, before they are reparented
+    for child in $(pgrep -P $1 2>/dev/null); do
+        _zunit_kill_tree $child
+    done
+    kill -9 $1 >/dev/null 2>&1
+} # ]]]
 # FUNCTION: _zunit_execute_test [[[
 # Execute a test and store the result
 function _zunit_execute_test() {
@@ -111,7 +121,7 @@ function _zunit_execute_test() {
                     if [[ $time -gt $kill_time ]]; then
                         # The kill time has been reached, kill the child process,
                         # and exit the wrapper function
-                        kill -9 $pid >/dev/null 2>&1
+                        _zunit_kill_tree $pid
                         echo "${name} test exceeded time limit. Terminated after ${time_limit} seconds"
                         exit 78
                     fi

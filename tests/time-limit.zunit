@@ -1,0 +1,20 @@
+#!/usr/bin/env zunit
+
+@setup {
+  zunit_bin="${testdir:A:h}/bin/zunit"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/zunit-limit.XXXXXXXX")"
+}
+
+@teardown {
+  [[ -n $work ]] && rm -rf "$work"
+}
+
+@test 'a time limit ends the command a test is waiting on' {
+  printf "#!/usr/bin/env zunit\n@test 'slow' {\n  sleep 8\n}\n" > "$work/t.zunit"
+  integer start=$SECONDS
+
+  run zsh "$zunit_bin" run --time-limit 1 "$work/t.zunit"
+
+  assert $(( SECONDS - start )) is_less_than 6
+  assert "$output" matches 'exceeded time limit'
+}
